@@ -1,0 +1,78 @@
+import { Suspense, useEffect } from "react";
+import { Route, Routes } from "react-router";
+import AdminProtectedRoute from "@/components/AdminProtectRoute";
+import LoadingScreen from "@/components/common/LoadingScreen";
+import AdminLayout from "@/components/layout/AdminLayot";
+import Layout from "@/components/layout/Layout";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import { Toaster } from "@/components/ui/sonner";
+import { useAppInitialization } from "@/hooks/useAppInitialization";
+import AuthPage from "@/pages/AuthPage";
+import AdminPage from "@/pages/admin";
+import AdminSettingsPage from "@/pages/admin/Settings";
+import AdminUsersPage from "@/pages/admin/User";
+import CookiePrivacyPage from "@/pages/CookiePrivacyPage";
+import PrivacyPage from "@/pages/PrivacyPage";
+import { APP_ROUTES } from "@/pages/routes";
+import TermsPage from "@/pages/TermsPage";
+import WelcomePage from "@/pages/WelcomePage";
+import { useModels } from "./api/models/queries";
+import { posthogPageView } from "./lib/posthog";
+import ChatController from "./pages/ChatController";
+
+function App() {
+  const { isInitialized, isLoading: isAppLoading } = useAppInitialization();
+  useModels();
+
+  useEffect(() => {
+    posthogPageView();
+  }, []);
+
+  if (!isInitialized || isAppLoading) {
+    return <LoadingScreen />;
+  }
+
+  return (
+    <Suspense fallback={<LoadingScreen />}>
+      <div className="relative h-screen">
+        <Toaster />
+        <Routes>
+          <Route
+            element={
+              <ProtectedRoute>
+                <Layout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<ChatController />} />
+            <Route path="c/:chatId" element={<ChatController />} />
+
+            <Route
+              element={
+                <AdminProtectedRoute>
+                  <AdminLayout />
+                </AdminProtectedRoute>
+              }
+            >
+              <Route path={APP_ROUTES.ADMIN} element={<AdminPage />} />
+              <Route
+                path={APP_ROUTES.ADMIN_USERS}
+                element={<AdminUsersPage />}
+              />
+              <Route path={APP_ROUTES.ADMIN_SETTINGS} element={<AdminSettingsPage />} />
+              {/* <Route path={APP_ROUTES.PLAYGROUND} element={<Playground />} */}
+            </Route>
+          </Route>
+
+          <Route path={APP_ROUTES.WELCOME} element={<WelcomePage />} />
+          <Route path={APP_ROUTES.AUTH} element={<AuthPage />} />
+          <Route path={APP_ROUTES.TERMS} element={<TermsPage />} />
+          <Route path={APP_ROUTES.PRIVACY} element={<PrivacyPage />} />
+          <Route path={APP_ROUTES.COOKIE} element={<CookiePrivacyPage />} />
+        </Routes>
+      </div>
+    </Suspense>
+  );
+}
+
+export default App;
